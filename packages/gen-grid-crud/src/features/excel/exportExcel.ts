@@ -203,6 +203,14 @@ function getHeaderLabel(column: any, fallback = 'column'): string {
   return fallback;
 }
 
+function toExcelHeaderKey(header: string, columnId: string, seen: Map<string, number>): string {
+  // ExcelJS skips an empty key and later treats it as a column letter.
+  const headerBase = header.trim() ? header : columnId;
+  const seq = (seen.get(headerBase) ?? 0) + 1;
+  seen.set(headerBase, seq);
+  return seq === 1 ? headerBase : `${headerBase}_${seq}`;
+}
+
 function getValueByAccessorKey(row: unknown, accessorKey: string): unknown {
   if (!accessorKey.includes('.')) return (row as any)?.[accessorKey];
   const tokens = accessorKey.split('.');
@@ -815,12 +823,10 @@ export async function exportCrudExcel<TData>(args: ExportCrudExcelArgs<TData>) {
     const headerFallback = t('common.column', { defaultValue: 'Column' });
     const exportColumns = buildExportColumns(columns, headerFallback);
     const headerSeen = new Map<string, number>();
-    const resolvedColumnsRaw = exportColumns.map((col) => {
-      const seq = (headerSeen.get(col.header) ?? 0) + 1;
-      headerSeen.set(col.header, seq);
-      const headerKey = seq === 1 ? col.header : `${col.header}_${seq}`;
-      return { ...col, headerKey };
-    });
+    const resolvedColumnsRaw = exportColumns.map((col) => ({
+      ...col,
+      headerKey: toExcelHeaderKey(col.header, col.id, headerSeen),
+    }));
     const exportColumnIdSet = new Set(exportColumns.map((col) => col.id));
     const headerTree = buildExportHeaderTree(
       columns,

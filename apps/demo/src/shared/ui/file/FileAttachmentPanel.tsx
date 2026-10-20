@@ -1,3 +1,6 @@
+// apps/demo/src/shared/ui/file/FileAttachmentPanel.tsx
+// Common file attachment list/upload panel with client-side type and size checks.
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCcw, Upload } from 'lucide-react';
 import { useAppStore } from '@/app/store/appStore';
@@ -22,6 +25,55 @@ export type FileAttachmentPanelProps = {
   disabled?: boolean;
   className?: string;
 };
+
+/** Per-file upload size limit (30 MB). */
+const MAX_FILE_SIZE_BYTES = 30 * 1024 * 1024;
+
+/** Allowed extensions: MS Office, images, archives. */
+const ALLOWED_EXTENSIONS = new Set([
+  // MS Office
+  'doc',
+  'docx',
+  'docm',
+  'xls',
+  'xlsx',
+  'xlsm',
+  'ppt',
+  'pptx',
+  'pptm',
+  'csv',
+  // Images
+  'jpg',
+  'jpeg',
+  'png',
+  'gif',
+  'bmp',
+  'webp',
+  'tif',
+  'tiff',
+  // Archives
+  'zip',
+  'rar',
+  '7z',
+  'tar',
+  'gz',
+  'tgz',
+]);
+
+const FILE_INPUT_ACCEPT = Array.from(ALLOWED_EXTENSIONS)
+  .map((ext) => `.${ext}`)
+  .join(',');
+
+function getFileExtension(fileName: string): string {
+  const base = fileName.trim().split(/[/\\]/).pop() ?? fileName;
+  const dot = base.lastIndexOf('.');
+  if (dot <= 0 || dot === base.length - 1) return '';
+  return base.slice(dot + 1).toLowerCase();
+}
+
+function isAllowedExtension(fileName: string): boolean {
+  return ALLOWED_EXTENSIONS.has(getFileExtension(fileName));
+}
 
 function formatSize(bytes?: number): string {
   if (!Number.isFinite(bytes) || (bytes ?? 0) < 0) return '-';
@@ -143,11 +195,41 @@ export function FileAttachmentPanel({
     void flushPendingUpload();
   }, [flushPendingUpload, uploadRequestId]);
 
-  const handlePendingFiles = (files: File[]) => {
-    if (!files.length) return;
-    if (disabled) return;
-    setPendingFiles((prev) => [...prev, ...files]);
-  };
+  const handlePendingFiles = useCallback(
+    (files: File[]) => {
+      if (!files.length) return;
+      if (disabled) return;
+
+      const accepted: File[] = [];
+      const rejected: string[] = [];
+
+      for (const file of files) {
+        if (!isAllowedExtension(file.name)) {
+          rejected.push(`${file.name}: unsupported file type`);
+          continue;
+        }
+        if (file.size > MAX_FILE_SIZE_BYTES) {
+          rejected.push(`${file.name}: exceeds 30 MB (${formatSize(file.size)})`);
+          continue;
+        }
+        accepted.push(file);
+      }
+
+      if (rejected.length > 0) {
+        const preview = rejected.slice(0, 3).join('; ');
+        const more = rejected.length > 3 ? ` (+${rejected.length - 3} more)` : '';
+        addNotification(
+          `Some files were rejected. Allowed: Office, image, archive. Max 30 MB each. ${preview}${more}`,
+          'error'
+        );
+      }
+
+      if (accepted.length > 0) {
+        setPendingFiles((prev) => [...prev, ...accepted]);
+      }
+    },
+    [addNotification, disabled]
+  );
 
   const handleDownload = async (item: CommonFileItem) => {
     if (!currentFileSetId) return;
@@ -185,7 +267,7 @@ export function FileAttachmentPanel({
             type="button"
             className={styles.iconButton}
             disabled={disabled || isUploading}
-            title="Select files"
+            title="Select files (Office, image, archive / max 30 MB each)"
             aria-label="Select files"
             onClick={() => {
               fileInputRef.current?.click();
@@ -198,6 +280,7 @@ export function FileAttachmentPanel({
             className={styles.hiddenFileInput}
             type="file"
             multiple
+            accept={FILE_INPUT_ACCEPT}
             disabled={disabled || isUploading}
             onChange={(e) => {
               const selected = e.currentTarget.files;

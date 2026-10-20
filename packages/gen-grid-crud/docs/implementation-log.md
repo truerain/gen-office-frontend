@@ -1,5 +1,13 @@
 # GenGridCrud 구현 로그
 
+## 2026-10-20
+
+### 엑셀 출력 빈 헤더 컬럼 키
+
+- 컬럼 `header`가 `''`이면 ExcelJS 컬럼 키로 쓰이며 `Out of bounds. Invalid column letter`가 난다.
+- 시트에 보이는 헤더 문구는 그대로 두고, 내부 키만 컬럼 id로 만든다. 공백만 있는 헤더도 같다.
+- 관련 파일: `src/features/excel/exportExcel.ts`
+
 ## 2026-09-30
 
 ### ActionBar customActions style: 'message' 추가

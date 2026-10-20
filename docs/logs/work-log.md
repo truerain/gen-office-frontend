@@ -2,7 +2,20 @@
 
 이 문서는 리포지토리 수준의 소스 및 문서 변경 이력을 기록합니다.
 
+## 2026-10-20
+
+### GenGridCrud 엑셀 출력 빈 헤더
+
+- 컬럼 header가 빈 문자열일 때 엑셀 출력이 out of bounds로 실패하던 문제를 수정했다. 표시 헤더는 빈 칸으로 두고 내부 컬럼 키만 id를 쓴다.
+- 관련: `packages/gen-grid-crud/src/features/excel/exportExcel.ts`
+
 ## 2026-09-30
+
+### FileAttachmentPanel 확장자·용량 제한
+
+- 첨부 선택/드롭 시 MS Office·이미지·압축 확장자만 허용하고, 파일당 30MB를 초과하면 거부한다.
+- `accept` 힌트와 거부 시 알림을 추가했다.
+- 관련: `apps/demo/src/shared/ui/file/FileAttachmentPanel.tsx`
 
 ### ActionBar style: 'message' 추가
 
