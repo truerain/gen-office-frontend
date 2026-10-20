@@ -9,6 +9,24 @@
 - 컬럼 header가 빈 문자열일 때 엑셀 출력이 out of bounds로 실패하던 문제를 수정했다. 표시 헤더는 빈 칸으로 두고 내부 컬럼 키만 id를 쓴다.
 - 관련: `packages/gen-grid-crud/src/features/excel/exportExcel.ts`
 
+## 2026-10-02
+
+### GenGrid ModalEditor 편집 중에도 셀 클립보드 허용
+
+- `data-gen-grid-clipboard="cell"` 옵트인으로 ModalEditor 트리거 포커스에서도 Ctrl+C/V가 그리드 클립보드로 가게 했다. 그리드 `readonly`면 paste는 계속 차단한다.
+- 관련 파일: `packages/gen-grid/src/features/editing/ModalEditor.tsx`, `GenGridBase.tsx`, `useClipboardActions.ts`
+
+### GenGrid updateCell Partial merge (클립보드 코드명 동기화)
+
+- Paste/ModalEditor Partial 커밋이 `assigneeId`에 object로만 쌓이던 문제를 `updateCell`에서 행 merge로 고쳐, 코드와 코드명이 같이 반영되게 했다.
+- 관련 파일: `packages/gen-grid/src/features/editing/useGridEditing.ts`
+
+### GenGrid 클립보드 Lookup Paste + Copy
+
+- 컬럼 `parseClipboardValue`로 lookup 코드를 해석하고, 매칭 실패/모호하면 셀을 skip한다. `activeCell`만 있어도 Copy 가능하다.
+- DataGridPage Assignee는 `exportValue`(직원 ID)와 정확 ID 1건 `parseClipboardValue`로 Ctrl+C/V round-trip을 데모한다.
+- 관련 파일: `packages/gen-grid/src/features/range-selection/useClipboardActions.ts`, `tanstack-table.ts`, `utils.ts`, `apps/demo/.../DataGridPage.tsx`, `packages/gen-grid/docs/implementation-log.md`
+
 ## 2026-09-30
 
 ### FileAttachmentPanel 확장자·용량 제한

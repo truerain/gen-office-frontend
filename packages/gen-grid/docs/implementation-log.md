@@ -1,5 +1,39 @@
 # GenGrid 구현 로그
 
+## 2026-10-02
+
+### parseClipboardValue async 반환 타입 허용
+
+- 컬럼 meta `parseClipboardValue`가 `Promise`를 반환할 수 있도록 타입을 확장했다. 호출부는 기존 `await Promise.resolve(...)`로 동기/비동기를 모두 처리한다.
+- 관련 파일: `src/core/table/tanstack-table.ts`, `src/components/layout/utils.ts`
+
+### ModalEditor 셀 클립보드 옵트인 (data-gen-grid-clipboard)
+
+- ModalEditor 루트에 `data-gen-grid-clipboard="cell"`을 두고, GenGridBase는 해당 영역에서 Ctrl+C/V를 interactive early-return 예외로 처리한다.
+- 그리드 `readonly`면 paste를 막도록 `useClipboardActions`에 `readonly`를 연결했다.
+- 관련 파일: `ModalEditor.tsx`, `GenGridBase.tsx`, `useClipboardActions.ts`
+
+### ModalEditor 그리드 전용 suffix 위치 오버라이드
+
+- UI `Input.suffix` 공통값 대신, ModalInput `suffixClassName`으로 그리드 인라인 clear/검색 버튼 위치(`right`/`gap`)를 재정의한다.
+- 관련 파일: `ModalInput.types.ts`, `ModalInput.tsx`, `ModalEditor.tsx`, `inlineEditorChrome.module.css`
+
+### ModalEditor clear 버튼 위치 미세 조정
+
+- 인라인 ModalEditor clear(×)를 검색 아이콘 쪽으로 3px 이동하고, clear+search 공간용 `padding-right`를 확보했다.
+- 관련 파일: `src/features/editing/inlineEditorChrome.module.css`
+
+### updateCell Partial row patch merge
+
+- ModalEditor / `parseClipboardValue`가 `{ assigneeId, assigneeName }` 같은 Partial을 커밋할 때, 편집 컬럼에 object를 넣지 않고 행에 merge하도록 `updateCell`을 바꿨다. 붙여넣기 시 코드명도 같이 갱신된다.
+- 관련 파일: `src/features/editing/useGridEditing.ts`
+
+### 클립보드 parseClipboardValue + activeCell Copy
+
+- 컬럼 meta에 `parseClipboardValue`를 추가했다. Paste 시 훅이 `undefined`를 반환하면 해당 셀을 건너뛴다(lookup 정확 1건 정책용).
+- range가 없어도 `activeCell`이 있으면 단일 셀 Copy가 되도록 Paste와 대칭화했다.
+- 관련 파일: `src/core/table/tanstack-table.ts`, `src/components/layout/utils.ts`, `src/features/range-selection/useClipboardActions.ts`
+
 ## 2026-09-21
 
 ### isRowSelectable API
